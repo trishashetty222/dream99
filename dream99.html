@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dream99 — Advanced Dashboard</title>
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#6c63ff,#7ed6df);
+      --card-bg: rgba(255,255,255,0.9);
+      --text:#213;
+      --muted:#5b6b7a;
+      --accent:#6c63ff;
+      --danger:#ff5b5b;
+      --glass: rgba(255,255,255,0.55);
+    }
+
+    [data-theme="light"]{
+      --bg: linear-gradient(135deg,#0f1724,#071025);
+      --card-bg: rgba(12,16,22,0.6);
+      --text: #e6eef8;
+      --muted:#9aa9bb;
+      --accent:#7c9cff;
+      --danger:#ff6b6b;
+      --glass: rgba(202, 168, 168, 0.03);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      min-height:100vh;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px;
+      background:var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+    }
+
+    .frame{
+      width:980px;
+      max-width:95%;
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Left column */
+    .panel{
+      background:var(--card-bg);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:0 10px 30px rgba(2,6,23,0.12);
+      backdrop-filter:blur(8px) saturate(1.05);
+      min-height:420px;
+    }
+
+    header.top{
+      display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;
+    }
+
+    h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    .btn{
+      border:0;padding:8px 12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(0,0,0,0.06));cursor:pointer;color:var(--text);
+      box-shadow:0 4px 10px rgba(2,6,23,0.06);
+    }
+
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#4ea1ff);color:white;font-weight:600}
+
+    .toggle{
+      display:inline-flex;align-items:center;padding:6px;border-radius:999px;gap:6px;background:var(--glass)
+    }
+
+    /* Company container */
+    .selected-list{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+    .company-item{display:flex;align-items:center;justify-content:space-between;padding:10px;background:linear-gradient(180deg,rgba(255,255,255,0.5),rgba(255,255,255,0.35));border-radius:10px}
+    [data-theme="dark"] .company-item{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01))}
+    .company-left{display:flex;align-items:center;gap:10px}
+    .company-left img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+    .company-meta{display:flex;flex-direction:column;align-items:flex-start}
+    .company-meta .name{font-weight:600}
+    .company-meta .tag{font-size:12px;color:var(--muted)}
+
+    .remove{background:transparent;border:1px solid rgba(0,0,0,0.06);padding:6px 8px;border-radius:8px;cursor:pointer}
+    .remove:hover{transform:translateY(-2px)}
+
+    /* Right column */
+    .side{
+      background:var(--card-bg);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.12);backdrop-filter:blur(8px);
+      position:relative;height:420px
+    }
+
+    .search-wrap{display:flex;gap:8px;align-items:center}
+    .search{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);outline:none}
+    [data-theme="dark"] .search{border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+
+    .menu{margin-top:12px;max-height:260px;overflow:auto;border-radius:10px}
+    .menu-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;transition:all .14s}
+    .menu-item:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(0,0,0,0.08)}
+    .menu-item img{width:44px;height:44px;border-radius:10px}
+
+    .hint{font-size:13px;color:var(--muted);margin-top:8px}
+
+    /* progress */
+    .progress-wrap{margin-top:16px}
+    .progress-bar{height:12px;background:rgba(0,0,0,0.06);border-radius:999px;overflow:hidden}
+    .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#4ea1ff);transition:width .35s ease}
+    .progress-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+
+    /* small responsive */
+    @media (max-width:920px){
+      .frame{grid-template-columns:1fr;}
+      .side{order:-1;margin-bottom:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="frame" id="app">
+    <div class="panel">
+      <div class="top header">
+        <h1>Dream99 — My Dream 20 Companies</h1>
+        <div class="controls">
+          <div class="toggle" id="themeToggle" title="Toggle dark / light">🌗<span id="themeLabel">Auto</span></div>
+          <button class="btn primary" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div id="counterWrap">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:13px;color:var(--muted)">Selected</div>
+            <div style="font-size:18px;font-weight:700" id="counter">0 / 20</div>
+          </div>
+          <div style="width:220px">
+            <div class="progress-wrap">
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="progress-meta"><div id="pct">0%</div><div id="remaining">20 remaining</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="selected-list" id="companyList">
+        <!-- selected items injected here -->
+      </div>
+
+    </div>
+
+    <aside class="side">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:13px;color:var(--muted)">Pick companies</div>
+          <div style="font-weight:700">Available pool</div>
+        </div>
+        <div>
+          <input id="search" class="search" placeholder="Search companies..." />
+        </div>
+      </div>
+
+      <div class="menu" id="menu"></div>
+      <div class="hint">Click any company to add it to your Dream20. Selections persist in your browser.</div>
+    </aside>
+  </div>
+
+  <script>
+    // --- Data & helpers
+    const MAX = 20;
+    const STORAGE_KEY = 'dream99.selected';
+    const THEME_KEY = 'dream99.theme';
+
+    // fallback companies if backend not available
+    const fallback = [
+      {id:1,name:'Google',tag:'Search & Cloud', icon:'https://logo.clearbit.com/google.com'},
+      {id:2,name:'Apple',tag:'Hardware & OS', icon:'https://logo.clearbit.com/apple.com'},
+      {id:3,name:'Microsoft',tag:'Software & Cloud', icon:'https://logo.clearbit.com/microsoft.com'},
+      {id:4,name:'Amazon',tag:'E‑commerce & Cloud', icon:'https://logo.clearbit.com/amazon.com'},
+      {id:5,name:'Meta',tag:'Social & VR', icon:'https://logo.clearbit.com/meta.com'},
+      {id:6,name:'Netflix',tag:'Streaming', icon:'https://logo.clearbit.com/netflix.com'},
+      {id:7,name:'Tesla',tag:'EV & Energy', icon:'https://logo.clearbit.com/tesla.com'},
+      {id:8,name:'Adobe',tag:'Creative Tools', icon:'https://logo.clearbit.com/adobe.com'},
+      {id:9,name:'NVIDIA',tag:'AI & GPUs', icon:'https://logo.clearbit.com/nvidia.com'},
+      {id:10,name:'Salesforce',tag:'CRM', icon:'https://logo.clearbit.com/salesforce.com'}
+    ];
+
+    let allCompanies = [];
+    let selected = [];
+
+    // Elements
+    const menuEl = document.getElementById('menu');
+    const companyListEl = document.getElementById('companyList');
+    const counterEl = document.getElementById('counter');
+    const progressFill = document.getElementById('progressFill');
+    const pctEl = document.getElementById('pct');
+    const remainingEl = document.getElementById('remaining');
+    const searchInput = document.getElementById('search');
+    const clearBtn = document.getElementById('clearBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+
+    // init
+    (function init(){
+      // load theme
+      const savedTheme = localStorage.getItem(THEME_KEY) || 'auto';
+      applyTheme(savedTheme);
+
+      // load selected
+      try{ selected = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [] }catch(e){ selected = [] }
+
+      // try fetching companies from backend; if fails, use fallback
+      fetch('http://localhost:4000/companies').then(r=>r.json()).then(data=>{
+        allCompanies = data.length?data:fallback; renderMenu(allCompanies);
+        renderSelected();
+      }).catch(()=>{ allCompanies = fallback; renderMenu(allCompanies); renderSelected(); });
+
+      // events
+      searchInput.addEventListener('input', onSearch);
+      clearBtn.addEventListener('click', ()=>{ if(confirm('Clear all selected companies?')){ selected=[]; persist(); renderSelected(); } });
+      themeToggle.addEventListener('click', ()=>{
+        const cur = localStorage.getItem(THEME_KEY) || 'auto';
+        const next = cur==='auto'?'dark':(cur==='dark'?'light':'auto');
+        localStorage.setItem(THEME_KEY,next); applyTheme(next);
+      });
+
+    })();
+
+    function applyTheme(mode){
+      if(mode==='auto'){
+        // follow prefers-color-scheme
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark? 'dark' : '');
+        themeLabel.textContent = 'Auto';
+      } else if(mode==='dark'){
+        document.documentElement.setAttribute('data-theme','dark'); themeLabel.textContent='Dark';
+      } else {
+        document.documentElement.removeAttribute('data-theme'); themeLabel.textContent='Light';
+      }
+    }
+
+    function renderMenu(list){
+      menuEl.innerHTML='';
+      list.forEach(c=>{
+        const item = document.createElement('div');
+        item.className='menu-item';
+        item.innerHTML = `\n          <img src="${c.icon}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=44 height=44><rect fill=%23ddd width=44 height=44/></svg>'" />\n          <div style=\"flex:1\">\n            <div style=\"font-weight:700\">${escapeHtml(c.name)}</div>\n            <div style=\"font-size:12px;color:var(--muted)\">${escapeHtml(c.tag||'—')}</div>\n          </div>\n          <div style=\"min-width:72px;text-align:right\">\n            <button class=\"btn\" onclick=\"(function(e){e.stopPropagation(); addCompany(${c.id})})(event)\">Add</button>\n          </div>\n        `;
+        item.addEventListener('click',()=> addCompany(c.id));
+        menuEl.appendChild(item);
+      });
+    }
+
+    // allow search to filter
+    function onSearch(e){
+      const q = (e.target.value||'').toLowerCase().trim();
+      const filtered = allCompanies.filter(c=> c.name.toLowerCase().includes(q) || (c.tag||'').toLowerCase().includes(q));
+      renderMenu(filtered);
+    }
+
+    // add by id or object
+    function addCompany(input){
+      const c = typeof input === 'object' ? input : allCompanies.find(x=>x.id==input);
+      if(!c) return;
+      if(selected.find(x=>x.id==c.id)) return flashInfo('Already selected');
+      if(selected.length>=MAX) return flashInfo('Reached Dream20 limit');
+      selected.push(c);
+      persist(); renderSelected();
+    }
+
+    function removeCompany(id){
+      selected = selected.filter(x=> x.id!=id);
+      persist(); renderSelected();
+    }
+
+    function renderSelected(){
+      companyListEl.innerHTML='';
+      selected.forEach(c=>{
+        const el = document.createElement('div'); el.className='company-item';
+        el.innerHTML = `\n          <div class=\"company-left\">\n            <img src=\"${c.icon}\" onerror=\"this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=40 height=40><rect fill=%23ddd width=40 height=40/></svg>'\" />\n            <div class=\"company-meta\">\n              <div class=\"name\">${escapeHtml(c.name)}</div>\n              <div class=\"tag\">${escapeHtml(c.tag||'—')}</div>\n            </div>\n          </div>\n          <div><button class=\"remove\" onclick=\"(function(e){e.stopPropagation();removeCompany(${c.id})})(event)\">Remove</button></div>\n        `;
+        companyListEl.appendChild(el);
+      });
+      updateCounter();
+    }
+
+    function updateCounter(){
+      const n = selected.length; counterEl.textContent = `${n} / ${MAX}`;
+      const pct = Math.round((n/MAX)*100);
+      progressFill.style.width = pct + '%'; pctEl.textContent = pct + '%';
+      remainingEl.textContent = `${MAX-n} remaining`;
+    }
+
+    function persist(){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(selected)) }catch(e){console.warn('persist failed',e)}
+    }
+
+    // small transient message
+    function flashInfo(txt){
+      const t = document.createElement('div');
+      t.textContent = txt; t.style.position='fixed'; t.style.right='20px'; t.style.bottom='24px'; t.style.background='linear-gradient(90deg,var(--accent),#4ea1ff)'; t.style.color='white'; t.style.padding='10px 14px'; t.style.borderRadius='10px'; t.style.boxShadow='0 12px 30px rgba(2,6,23,0.2)'; t.style.zIndex=9999; document.body.appendChild(t);
+      setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(6px)';setTimeout(()=>t.remove(),350)},1400);
+    }
+
+    // simple escape
+    function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]}) }
+
+    // expose remove for inline onclick
+    window.removeCompany = removeCompany; window.addCompany = addCompany;
+
+  </script>
+</body>
+</html>
